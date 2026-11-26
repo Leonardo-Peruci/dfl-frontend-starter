@@ -11,4 +11,8 @@ export const queryKeys = {
   suppliers: {
     all: ["suppliers"] as const,
   },
+  tasks: {
+    all: ["tasks"] as const,
+    detail: (id: string) => ["tasks", id] as const,
+  }
 } as const;

@@ -8,6 +8,10 @@ import { useTasks } from "@/hooks/useTasks";
 import { TASK_PHASES, type TaskPhase } from "@/enums/task-phase.enum";
 import { Button, EmptyState, ErrorState, LoadingState } from "@/components/ui";
 import TaskList from "@/components/todo/TaskList";
+import { useCreateTask } from "@/hooks/useCreateTask";
+import { useGetTasks } from "@/hooks/useGetTasks";
+import { useUpdateTask } from "@/hooks/useUpdateTask";
+import { useDeleteTask } from "@/hooks/useDeleteTask";
 
 // function wait(ms: number){
 //     return new Promise((resolve) => setTimeout(resolve, ms));
@@ -23,7 +27,11 @@ const emptyForm: CreateTaskDto = {
 }
 
 export default function TaskPage(){
-    const { tasks, isLoading, error, isMutating, create, update, remove, reload } = useTasks();
+    // const { tasks, isLoading, error, isMutating, create, update, remove, reload } = useTasks();
+    const { mutate: createTask, isPending: isCreating, isError: isCreateError } = useCreateTask();
+    const { data: tasks, isPending: isGetting, isError: isGetError, error: getError, refetch } = useGetTasks();
+    const { mutate: updateTask, isPending: isUpdating, isError: isUpdateError } = useUpdateTask();
+    const { mutate: deleteTask, isPending: isDeleting, isError: isDeleteError } = useDeleteTask();
     const [form, setForm] = useState<CreateTaskDto>(emptyForm);
     // const [loading, setLoading] = useState<boolean>(true);
     // useEffect(() => {
@@ -41,15 +49,15 @@ export default function TaskPage(){
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if(!form.title.trim()) return;
-        await create(form);
+        await createTask(form);
         setForm(emptyForm);
     };
     const handleCyclePhase = async (task: Task) => {
-        await update(task.id, {phase: NEXT_PHASE[task.phase]});
+        await updateTask({ id: task.id, dto: { title: task.title, phase: NEXT_PHASE[task.phase] } });
     };
     const handleDelete = async (id: string) => {
         if(!confirm("Excluir esta tarefa?")) return;
-        await remove(id);
+        await deleteTask(id);
     }
     return(
         // <main className="space-y-4">
@@ -119,18 +127,18 @@ export default function TaskPage(){
                             ))}
                         </select>
                     </div>
-                    <Button type="submit" disabled={isMutating}>
-                        {isMutating ? "Salvando..." : "Salvar"}
+                    <Button type="submit" disabled={isUpdating}>
+                        {isUpdating ? "Salvando..." : "Salvar"}
                     </Button>
                 </div>
             </form>
-            {isLoading && <LoadingState message="Carregando tarefas..." />}
-            {error && <ErrorState message={error} onRetry={() => void reload()}/>}
-            {!isLoading && !error && tasks.length === 0 && (
+            {isGetting && <LoadingState message="Carregando tarefas..." />}
+            {isGetError && <ErrorState message={getError.message} onRetry={() => void refetch()}/>}
+            {!isGetting && !isGetError && tasks.length === 0 && (
                 <EmptyState message="Nenhuma tarefa encontrada." />
             )}
-            {!isLoading && !error && tasks.length > 0 && (
-                <TaskList task={tasks} onCyclePhase={handleCyclePhase} onDelete={handleDelete} isBusy={isMutating} />
+            {!isGetting && !isGetError && tasks.length > 0 && (
+                <TaskList task={tasks} onCyclePhase={handleCyclePhase} onDelete={handleDelete} isBusy={isGetting} />
             )}
         </main>
     );
